@@ -1,5 +1,7 @@
 # ReproPocket
 
+[![ci](https://github.com/xuange-hu/repro-pocket/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xuange-hu/repro-pocket/actions/workflows/ci.yml) [![v1](https://img.shields.io/badge/tag-v1-blue)](https://github.com/xuange-hu/repro-pocket/releases/tag/v1) [![tests](https://img.shields.io/badge/tests-9%20passed-brightgreen)](https://github.com/xuange-hu/repro-pocket/actions/workflows/ci.yml)
+
 Create a local, reviewable bundle that helps another developer reproduce a bug.
 
 ReproPocket records environment metadata, a reproduction command you provide, selected text files, and an optional log. It redacts a small set of common secret patterns, writes the bundle outside the source repository, and never runs the reproduction command.

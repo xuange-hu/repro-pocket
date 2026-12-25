@@ -76,3 +76,20 @@ test('keeps a command containing Markdown fences inside the reproduction block',
   assert.match(readme,/````sh/);
   assert.match(readme,/```\n# this is still command text/);
 });
+
+test('--version reports the package.json version', () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const result = run(['--version']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), pkg.version);
+});
+
+test('redaction keeps literal dollar signs from secret values instead of expanding them', t => {
+  const {repo,out} = fixture(t);
+  fs.writeFileSync(path.join(repo,'secret.txt'), 'password=abc$&def\n');
+  const result = run(['capture','--root',repo,'--out',out,'--command','x','--include','secret.txt']);
+  assert.equal(result.status, 0, result.stderr);
+  const content = fs.readFileSync(path.join(out,'files','secret.txt'),'utf8');
+  assert.equal(content.includes('abc$&def'), false);
+  assert.match(content, /REDACTED:credential/);
+});

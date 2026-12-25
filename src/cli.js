@@ -6,7 +6,9 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { zipStore } from "./zip.js";
 
-const VERSION = "0.1.0";
+const VERSION = JSON.parse(
+  fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+).version;
 const MAX_ARTIFACT_BYTES = 1_000_000;
 const MAX_BUNDLE_TEXT_BYTES = 5_000_000;
 
@@ -147,7 +149,7 @@ function redact(text) {
     let count = 0;
     output = output.replace(entry.pattern, (...match) => {
       count += 1;
-      if (entry.replacement.includes("$1")) return entry.replacement.replace("$1", match[1]);
+      if (entry.replacement.includes("$1")) return entry.replacement.replace("$1", () => match[1]);
       return entry.replacement;
     });
     if (count > 0) counts[entry.name] = count;
