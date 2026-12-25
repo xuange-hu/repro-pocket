@@ -178,6 +178,13 @@ function readTextArtifact(rootPath, input) {
   };
 }
 
+function fencedCode(text, language = "") {
+  const runs=text.match(/`+/g) ?? [];
+  const longest=runs.reduce((length,run)=>Math.max(length,run.length),0);
+  const fence="`".repeat(Math.max(3,longest+1));
+  return [fence+language,text,fence];
+}
+
 function renderReport(manifest) {
   const lines = [
     "# Reproduction bundle",
@@ -186,9 +193,7 @@ function renderReport(manifest) {
     "",
     "## Reproduction",
     "",
-    "```sh",
-    manifest.reproduction.command || "(command omitted after redaction)",
-    "```",
+    ...fencedCode(manifest.reproduction.command || "(command omitted after redaction)","sh"),
     "",
     "## Environment",
     "",

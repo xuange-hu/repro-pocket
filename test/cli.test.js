@@ -65,3 +65,14 @@ test('previews the manifest without writing a bundle', t=>{
   assert.doesNotMatch(result.stdout,/example-secret/);
   assert.equal(fs.existsSync(out),false);
 });
+
+test('keeps a command containing Markdown fences inside the reproduction block',t=>{
+  const {repo,out}=fixture(t);
+  fs.writeFileSync(path.join(repo,'a.txt'),'example');
+  const command='echo safe\n```\n# this is still command text';
+  const result=run(['capture','--root',repo,'--out',out,'--command',command,'--include','a.txt']);
+  assert.equal(result.status,0,result.stderr);
+  const readme=fs.readFileSync(path.join(out,'README.md'),'utf8');
+  assert.match(readme,/````sh/);
+  assert.match(readme,/```\n# this is still command text/);
+});
