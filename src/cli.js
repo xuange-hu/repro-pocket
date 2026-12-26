@@ -45,7 +45,7 @@ function usage() {
 
 Usage:
   repropocket capture --root <repository> --out <new-directory-or-zip> --command <text>
-                      [--log <file>] [--include <file> ...]
+                      [--log <file> ...] [--include <file> ...]
   repropocket capture --root <repository> --preview --command <text> --include <file>
   repropocket --help
   repropocket --version
@@ -65,12 +65,12 @@ function parseArguments(args) {
   if (args.includes("--version") || args.includes("-v")) return { version: true };
   if (args[0] !== "capture") throw new Error("Use the capture command.");
 
-  const options = { root: process.cwd(), out: null, command: null, log: null, include: [], preview:false };
+  const options = { root: process.cwd(), out: null, command: null, logs: [], include: [], preview:false };
   const valueOptions = new Map([
     ["--root", "root"],
     ["--out", "out"],
     ["--command", "command"],
-    ["--log", "log"],
+    ["--log", "logs"],
     ["--include", "include"],
   ]);
 
@@ -81,7 +81,7 @@ function parseArguments(args) {
     if (!option) throw new Error(`Unknown option: ${name}`);
     const value = args[index + 1];
     if (!value || value.startsWith("--")) throw new Error(`${name} requires a value.`);
-    if (option === "include") options.include.push(value);
+    if (option === "include" || option === "logs") options[option].push(value);
     else options[option] = value;
     index += 1;
   }
@@ -89,7 +89,7 @@ function parseArguments(args) {
   if (!options.out && !options.preview) throw new Error("--out is required unless --preview is used.");
   if (options.out && options.preview) throw new Error("Choose either --out or --preview.");
   if (!options.command) throw new Error("--command is required.");
-  if (options.include.length === 0 && !options.log) {
+  if (options.include.length === 0 && options.logs.length === 0) {
     throw new Error("Provide at least one --include file or a --log file.");
   }
   return options;
@@ -244,9 +244,9 @@ function createBundle(options) {
     const source = path.relative(rootPath, path.resolve(rootPath, input)).split(path.sep).join("/");
     inputKinds.set(source, { input, kind: "file" });
   }
-  if (options.log) {
-    const source = path.relative(rootPath, path.resolve(rootPath, options.log)).split(path.sep).join("/");
-    inputKinds.set(source, { input: options.log, kind: "log" });
+  for (const log of options.logs) {
+    const source = path.relative(rootPath, path.resolve(rootPath, log)).split(path.sep).join("/");
+    inputKinds.set(source, { input: log, kind: "log" });
   }
 
   const artifacts = [];
@@ -258,7 +258,7 @@ function createBundle(options) {
     if (artifact.status === "included") {
       textBytes += Buffer.byteLength(artifact.text, "utf8");
       if (textBytes > MAX_BUNDLE_TEXT_BYTES) throw new Error("Included text exceeds the 5 MB total limit.");
-      artifact.bundlePath = kind === "log" ? `logs/${path.basename(artifact.source)}` : `files/${artifact.source}`;
+      artifact.bundlePath = kind === "log" ? `logs/${artifact.source}` : `files/${artifact.source}`;
       artifact.redactionCount = Object.values(artifact.redactions).reduce((total, count) => total + count, 0);
       bundledFiles.push({ path: artifact.bundlePath, text: artifact.text });
       delete artifact.text;

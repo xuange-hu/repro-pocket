@@ -5,6 +5,7 @@
 - Fix `--version` to report the package.json version (was stale at 0.1.0).
 - Keep secret values containing `$&`/`$1` literal during redaction.
 - Pin CI actions to commit SHAs and add regression tests.
+- Accept multiple `--log` paths and preserve their repository-relative directories so same-named files do not collide.
 
 ## 0.1.1
 

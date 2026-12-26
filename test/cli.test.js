@@ -93,3 +93,16 @@ test('redaction keeps literal dollar signs from secret values instead of expandi
   assert.equal(content.includes('abc$&def'), false);
   assert.match(content, /REDACTED:credential/);
 });
+
+test('preserves nested log paths when basenames match',t=>{
+  const {repo,out}=fixture(t);
+  for(const folder of ['first','second']){
+    const nested=path.join(repo,'logs',folder);fs.mkdirSync(nested,{recursive:true});
+    fs.writeFileSync(path.join(nested,'server.log'),folder+' failure');
+  }
+  const result=run(['capture','--root',repo,'--out',out,'--command','npm test',
+    '--log','logs/first/server.log','--log','logs/second/server.log']);
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(fs.readFileSync(path.join(out,'logs','logs','first','server.log'),'utf8'),'first failure');
+  assert.equal(fs.readFileSync(path.join(out,'logs','logs','second','server.log'),'utf8'),'second failure');
+});

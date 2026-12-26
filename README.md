@@ -44,7 +44,7 @@ repro-issue-42/
   logs/
 ```
 
-The ZIP uses the standard stored format without compression. Its contents can be reviewed with common archive tools.
+Nested log paths are preserved under `logs/`, which allows multiple files with the same basename to coexist. The ZIP uses the standard stored format without compression. Its contents can be reviewed with common archive tools.
 
 ## Privacy and safety
 

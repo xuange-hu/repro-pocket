@@ -30,7 +30,7 @@ node ../repro-pocket/src/cli.js capture \
   --include package.json
 ```
 
-将 `--out` 的扩展名设为 `.zip` 会生成可分享的 ZIP。其他扩展名会创建目录。`--preview` 可以只显示 manifest 和脱敏计数，不写入文件。
+将 `--out` 的扩展名设为 `.zip` 会生成可分享的 ZIP。其他扩展名会创建目录。日志会保留仓库内的相对路径，因此同名日志不会互相覆盖。`--preview` 可以只显示 manifest 和脱敏计数，不写入文件。
 
 ## 隐私限制
 

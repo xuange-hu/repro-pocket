@@ -43,3 +43,19 @@ test('rejects duplicate and traversal ZIP paths',()=>{
   assert.throws(()=>zipStore([{name:'../escape',data:'x'}]));
   assert.throws(()=>zipStore([{name:'same',data:'a'},{name:'same',data:'b'}]));
 });
+
+test('keeps multiple same-named nested logs in a ZIP archive',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'repro-zip-logs-'));
+  const root=path.join(dir,'repo'),archive=path.join(dir,'logs.zip');fs.mkdirSync(root);
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  for(const folder of ['first','second']){
+    const nested=path.join(root,'logs',folder);fs.mkdirSync(nested,{recursive:true});
+    fs.writeFileSync(path.join(nested,'server.log'),folder+' failure');
+  }
+  const result=run(['capture','--root',root,'--out',archive,'--command','npm test',
+    '--log','logs/first/server.log','--log','logs/second/server.log']);
+  assert.equal(result.status,0,result.stderr);
+  const entries=readStoredEntries(fs.readFileSync(archive));
+  assert.equal(entries.get('logs/logs/first/server.log'),'first failure');
+  assert.equal(entries.get('logs/logs/second/server.log'),'second failure');
+});
