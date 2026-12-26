@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3
+
+- Fix a Windows hang when an absolute `--include`/`--log` path differs from the
+  repository path only by case: the symlink walk now compares paths
+  case-insensitively on Windows and stops at the filesystem root.
+- Report `Input does not exist: <path>` instead of a raw ENOENT error, and
+  `--root does not exist` for a missing repository directory.
+
 ## 0.1.2
 
 - Fix `--version` to report the package.json version (was stale at 0.1.0).

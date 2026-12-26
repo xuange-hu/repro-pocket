@@ -14,7 +14,7 @@ function fixture(t) {
   t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
   return {dir, repo, out:path.join(dir,'bundle')};
 }
-function run(args) { return spawnSync(process.execPath, [cli, ...args], {encoding:'utf8'}); }
+function run(args) { return spawnSync(process.execPath, [cli, ...args], {encoding:'utf8', timeout:15000}); }
 
 test('captures selected files, redacts secrets, and never executes command', t => {
   const {dir,repo,out} = fixture(t);
@@ -92,6 +92,31 @@ test('redaction keeps literal dollar signs from secret values instead of expandi
   const content = fs.readFileSync(path.join(out,'files','secret.txt'),'utf8');
   assert.equal(content.includes('abc$&def'), false);
   assert.match(content, /REDACTED:credential/);
+});
+
+test('explains a missing include file instead of leaking an ENOENT stack', t => {
+  const {repo,out} = fixture(t);
+  const result = run(['capture','--root',repo,'--out',out,'--command','x','--include','missing.txt']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Input does not exist: missing\.txt/);
+});
+
+test('explains a missing --root directory', t => {
+  const {dir,out} = fixture(t);
+  const result = run(['capture','--root',path.join(dir,'nope'),'--out',out,'--command','x','--include','a.txt']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /--root does not exist/);
+});
+
+test('accepts an absolute include path whose drive-letter case differs', t => {
+  if (process.platform !== 'win32') { t.skip('Windows-only case-insensitivity check'); return; }
+  const {repo,out} = fixture(t);
+  fs.writeFileSync(path.join(repo,'a.txt'),'a');
+  const flipped = repo[0] === repo[0].toUpperCase() ? repo[0].toLowerCase() : repo[0].toUpperCase();
+  const mixed = flipped + repo.slice(1);
+  const result = run(['capture','--root',repo,'--out',out,'--command','x','--include',path.join(mixed,'a.txt')]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fs.readFileSync(path.join(out,'files','a.txt'),'utf8'),'a');
 });
 
 test('preserves nested log paths when basenames match',t=>{

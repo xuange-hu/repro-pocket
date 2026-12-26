@@ -100,6 +100,12 @@ function isInside(parent, candidate) {
   return relative === "" || (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`));
 }
 
+function samePath(first, second) {
+  return process.platform === "win32"
+    ? first.toLowerCase() === second.toLowerCase()
+    : first === second;
+}
+
 // Resolve existing ancestors too, so a symlink cannot disguise an output
 // directory inside the source repository.
 function resolveNewPath(input) {
@@ -116,15 +122,23 @@ function resolveNewPath(input) {
 
 function resolveInputFile(rootPath, input) {
   const candidate = path.resolve(rootPath, input);
-  if (!isInside(rootPath, candidate) || candidate === rootPath) {
+  if (!isInside(rootPath, candidate) || samePath(candidate, rootPath)) {
     throw new Error(`Input must stay inside the repository: ${input}`);
   }
 
   let cursor = candidate;
-  while (cursor !== rootPath) {
-    const stat = fs.lstatSync(cursor);
+  while (!samePath(cursor, rootPath)) {
+    let stat;
+    try {
+      stat = fs.lstatSync(cursor);
+    } catch (error) {
+      if (error.code === "ENOENT") throw new Error(`Input does not exist: ${input}`);
+      throw error;
+    }
     if (stat.isSymbolicLink()) throw new Error(`Symbolic links are not included: ${input}`);
-    cursor = path.dirname(cursor);
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break; // filesystem root; the repository was never reached
+    cursor = parent;
   }
 
   if (!fs.statSync(candidate).isFile()) throw new Error(`Input is not a file: ${input}`);
@@ -230,7 +244,9 @@ function renderReport(manifest) {
 }
 
 function createBundle(options) {
-  const rootPath = fs.realpathSync(path.resolve(options.root));
+  const rootInput = path.resolve(options.root);
+  if (!fs.existsSync(rootInput)) throw new Error(`--root does not exist: ${options.root}`);
+  const rootPath = fs.realpathSync(rootInput);
   if (!fs.statSync(rootPath).isDirectory()) throw new Error("--root must be a directory.");
 
   const outputPath = options.preview ? null : resolveNewPath(options.out);

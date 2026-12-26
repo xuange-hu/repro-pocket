@@ -1,6 +1,6 @@
 {
   "name": "repro-pocket",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Create a local, reviewable bug reproduction bundle without running the reported command.",
   "type": "module",
   "engines": {
